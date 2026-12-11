@@ -45,6 +45,11 @@ def main() -> None:
     raw = b"".join(f.convert("RGB").tobytes() for f in fr * 3)
     # --quadros M: the loop comes out with M frames (non-integer factor, e.g. 45 -> 68 = 1.5x, fits in 5 MB when 2x does not)
     m = a.quadros or n * a.fator
+    # GIF delays are whole centiseconds and browsers play 0-1 cs as 10 cs (about 10x slower), so a frame can't go
+    # under 2 cs: a 2 cs source doubled would come out as 1 cs frames and crawl on Steam
+    if m > total // 2:
+        print(f"{m} frames would need delays under 2 cs; using {total // 2}", file=sys.stderr)
+        m = total // 2
     out = subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
                           "-r", f"{fps:.6f}", "-i", "-", "-vf",
                           f"minterpolate=fps={100 * m / total:.6f}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",

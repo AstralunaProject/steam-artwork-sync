@@ -168,7 +168,13 @@ def main() -> None:
                 fr_[fr_[..., :3].max(axis=2) < a.preto] = 0
 
     sel = q[:: a.passo]
-    cs = atrasos(len(sel), round(loop_s * 100))
+    total_cs = round(loop_s * 100)
+    if len(sel) > total_cs // 2:
+        # GIF delays are whole centiseconds and browsers play 0-1 cs as 10 cs (about 10x slower)
+        minimo = -(-q.shape[0] // max(1, total_cs // 2))
+        raise SystemExit(f"{len(sel)} frames in {total_cs} cs would need delays under 2 cs, which browsers play about "
+                         f"10x slower; use --step {minimo} or more")
+    cs = atrasos(len(sel), total_cs)
     a.saida.mkdir(parents=True, exist_ok=True)
     pecas = {"principal": (a.x, 0, a.larg), "lateral": (a.lat_x, vao, a.lat_larg)}
     rel = {"loop_video_s": round(loop_s, 4), "quadros_video": int(q.shape[0]), "quadros_gif": len(sel),

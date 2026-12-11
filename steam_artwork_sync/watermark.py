@@ -21,7 +21,26 @@ sys.path.insert(0, str(Path(__file__).parent))
 from longart import blocos_gce, gravar_gif  # noqa: E402
 
 TEXTO = ""
-FONTE = "C:/Windows/Fonts/bahnschrift.ttf"
+FONTE: str | None = None  # --font; None tries FONTES_PADRAO in order
+# Bahnschrift on Windows, DejaVu on Linux, Arial on macOS; Pillow's own font if none is there
+FONTES_PADRAO = [
+    "C:/Windows/Fonts/bahnschrift.ttf",
+    "DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "Arial.ttf",
+]
+
+
+def carregar_fonte(tam: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    if FONTE:
+        return ImageFont.truetype(FONTE, tam)  # a font asked for by name fails loudly
+    for caminho in FONTES_PADRAO:
+        try:
+            return ImageFont.truetype(caminho, tam)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=tam)
 
 
 def quadros_gif(gif: Path) -> list[Image.Image]:
@@ -34,7 +53,7 @@ def quadros_gif(gif: Path) -> list[Image.Image]:
 
 
 def camada(w: int, h: int, tam: int, opac: float, vertical: bool, margem: int, centro_x: int | None = None) -> Image.Image:
-    fonte = ImageFont.truetype(FONTE, tam)
+    fonte = carregar_fonte(tam)
     x0, y0, x1, y1 = fonte.getbbox(TEXTO)
     txt = Image.new("RGBA", (x1 - x0 + 4, y1 - y0 + 4), (0, 0, 0, 0))
     ImageDraw.Draw(txt).text((2 - x0, 2 - y0), TEXTO, font=fonte, fill=(255, 255, 255, round(255 * opac)),
@@ -52,7 +71,7 @@ def camada(w: int, h: int, tam: int, opac: float, vertical: bool, margem: int, c
 
 def centro(w: int, h: int, texto: str, tam: int, opac: float) -> Image.Image:
     """Second mark, in the middle of the piece, at lower opacity (e.g. a handle)."""
-    fonte = ImageFont.truetype(FONTE, tam)
+    fonte = carregar_fonte(tam)
     x0, y0, x1, y1 = fonte.getbbox(texto)
     c = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(c).text(((w - (x1 - x0)) // 2 - x0, (h - (y1 - y0)) // 2 - y0), texto, font=fonte,
@@ -67,7 +86,7 @@ def main() -> None:
     ap.add_argument("--input", "--entrada", dest="entrada", type=Path, required=True)
     ap.add_argument("--out", "--saida", dest="saida", type=Path, required=True)
     ap.add_argument("--text", "--texto", dest="texto", required=True, help="watermark text, e.g. a profile link")
-    ap.add_argument("--font", "--fonte", dest="fonte", default=FONTE, help="path to a TrueType font file")
+    ap.add_argument("--font", "--fonte", dest="fonte", help="path to a TrueType font file (default: Bahnschrift, DejaVu Sans or Arial, whichever exists)")
     ap.add_argument("--vertical", action="store_true", help="side piece: text rotated 90 degrees")
     ap.add_argument("--size", "--tam", dest="tam", type=int, default=13)
     ap.add_argument("--opacity", "--opacidade", dest="opacidade", type=float, help="default 0.35 on the main piece and 0.22 on the side piece")
