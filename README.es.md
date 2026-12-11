@@ -6,6 +6,7 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md)
 
+[![CI](https://github.com/AstralunaProject/steam-artwork-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/AstralunaProject/steam-artwork-sync/actions/workflows/ci.yml)
 ![Licencia: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
 ![ffmpeg](https://img.shields.io/badge/needs-ffmpeg-007808)

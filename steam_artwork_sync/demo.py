@@ -10,9 +10,10 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-from watermark import FONTE, quadros_gif  # reads GIFs with the 0x21 trailer that PIL rejects
+import watermark
+from watermark import carregar_fonte, quadros_gif  # reads GIFs with the 0x21 trailer that PIL rejects
 
 
 def main() -> None:
@@ -27,7 +28,7 @@ def main() -> None:
     p.add_argument("--side-x", type=int, default=1010)
     p.add_argument("--link", default="github.com/AstralunaProject/steam-artwork-sync", help="watermark along the bottom")
     p.add_argument("--tag", default="@AstralunaProject", help="translucent watermark in the centre")
-    p.add_argument("--font", default=FONTE)
+    p.add_argument("--font", help="path to a TrueType font file (default: Bahnschrift, DejaVu Sans or Arial, whichever exists)")
     a = p.parse_args()
 
     Y, xs = a.y, (a.main_x, a.side_x)
@@ -41,7 +42,8 @@ def main() -> None:
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(a.background), "-vf", f"crop={cw}:{ch}:{cx0}:{cy0}",
                           "-frames:v", str(n), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
     fundo = np.frombuffer(raw, np.uint8).reshape(-1, ch, cw, 3)
-    f_label, f_link, f_tag = (ImageFont.truetype(a.font, s) for s in (30, 15, 30))
+    watermark.FONTE = a.font  # same lookup as watermark.py: a --font path fails loudly, no --font tries the usual ones
+    f_label, f_link, f_tag = (carregar_fonte(s) for s in (30, 15, 30))
     pw, ph = round(cw * a.scale), round(ch * a.scale)
     frames = []
     for i in range(n):
